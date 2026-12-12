@@ -23,6 +23,12 @@ public final class RendererCompat {
         return ACTINIUM;
     }
 
+    public static boolean hasActiniumOptionsApi() {
+        return hasClass("dhj/embeddedt/embeddium/api/OptionGUIConstructionEvent.class")
+            && hasClass("dhj/embeddedt/embeddium/api/OptionGroupConstructionEvent.class")
+            && hasClass("dhj/embeddedt/embeddium/api/options/control/ExternalButtonControl.class");
+    }
+
     public static boolean hasNativeItemCache() {
         return ACTINIUM || CELERITAS_ITEM_CACHE;
     }

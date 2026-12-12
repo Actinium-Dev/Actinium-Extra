@@ -64,7 +64,7 @@ class PintoniumIntegrationTest {
     }
 
     @Test
-    void fallbackAdapterAndProbeNeverDefinePrivateRendererGuiClasses() throws Exception {
+    void pintoniumAdapterAndProbeNeverDefinePrivateRendererGuiClasses() throws Exception {
         var classes = RendererMixinPlugin.class.getProtectionDomain().getCodeSource().getLocation();
         try (var isolated = new URLClassLoader(new java.net.URL[]{classes}, getClass().getClassLoader()) {
 

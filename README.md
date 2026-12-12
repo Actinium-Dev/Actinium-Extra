@@ -8,10 +8,10 @@ It provides a wide range of quality-of-life and optimization options, similar to
 ### Required
 
 - Minecraft 1.12.2 with Outlands, Forge with MixinBooter 11.18, or Cleanroom 0.6.x with its built-in MixinBooter.
-- Exactly one renderer built for the chosen loader. Install [Actinium](https://github.com/DHJComical/Actinium) and its dependencies, or [Celeritas](https://github.com/kappa-maintainer/Celeritas-auto-build) with the 2.4.0 options API.
+- Exactly one renderer built for the chosen loader. Install [Actinium](https://github.com/Actinium-Dev/Actinium) beta-0.1.1 or newer and its dependencies, or [Celeritas](https://github.com/kappa-maintainer/Celeritas-auto-build) with the 2.4.0 options API.
 - Use the Java version required by the loader and renderer. The Extra distribution is compiled down to Java 8 bytecode for stock Forge.
 
-With Actinium, open **Options → Extra Settings**. With Celeritas, the Extra pages appear in its video settings. Adaptive VSync and the three-way screen mode are offered when supported by the active window backend.
+Open **Options → Video Settings** to configure Extra. In Actinium, keep Reese's Sodium Options enabled to see the **Celeritas Extra** group. In Celeritas, the Extra pages appear alongside the renderer's pages. The two class exemption settings open a text editor from their respective rows. Adaptive VSync and the three-way screen mode are offered when supported by the active window backend.
 
 If Actinium fails in `SplashProgress.start` on stock Forge, set `enabled=false` in the instance's `config/splash.properties`.
 

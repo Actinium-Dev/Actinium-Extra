@@ -52,6 +52,7 @@ dependencies {
 
     // The committed renderer jar uses SRG names despite its dev classifier.
     modCompileOnly 'local.renderer:celeritas-forge-mc12.2:2.4.0:dev'
+    modCompileOnly('curse.maven:actinium-1-12-2-optimization-1650442:9871109') { transitive = false }
     pintoniumModCompileOnly 'curse.maven:pintonium-1549315:9051771'
     rendererJars.each { jar ->
         modRuntimeOnly "local.renderer:${jar.name - '.jar'}:local"

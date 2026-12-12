@@ -45,6 +45,8 @@ public class CeleritasExtraGameOptions {
     private static final String CAT_DETAIL = "detail";
     private static final String CAT_RENDER = "render";
     private static final String CAT_EXTRA = "extra";
+    private static final String[] DEFAULT_ENTITY_EXEMPTIONS = {"net.minecraft.entity.boss.EntityDragon"};
+    private static final String[] DEFAULT_TILE_ENTITY_EXEMPTIONS = {"net.minecraft.tileentity.TileEntityBeacon"};
 
     public final AnimationSettings animationSettings = new AnimationSettings();
     public final ParticleSettings particleSettings = new ParticleSettings();
@@ -283,10 +285,10 @@ public class CeleritasExtraGameOptions {
         detailSettings.moon = config.getBoolean("moon", CAT_DETAIL, true, "Render the moon");
         config.getCategory(CAT_DETAIL).remove("sunMoon");
         renderSettings.entityDistanceExemptions = config.getStringList("entityDistanceExemptions", CAT_RENDER,
-            renderSettings.entityDistanceExemptions,
+            DEFAULT_ENTITY_EXEMPTIONS,
             "Classes exempt from entity distance culling; package.* is supported");
         renderSettings.tileEntityDistanceExemptions = config.getStringList("tileEntityDistanceExemptions", CAT_RENDER,
-            renderSettings.tileEntityDistanceExemptions,
+            DEFAULT_TILE_ENTITY_EXEMPTIONS,
             "Classes exempt from tile entity distance culling; package.* is supported");
         for (String category : config.getCategoryNames()) {
             if (!category.startsWith("dimension_fog_"))
@@ -343,8 +345,9 @@ public class CeleritasExtraGameOptions {
                     .set(extraSettings.hudColor(line, channel));
         config.get(CAT_DETAIL, "sun", true).set(detailSettings.sun);
         config.get(CAT_DETAIL, "moon", true).set(detailSettings.moon);
-        config.get(CAT_RENDER, "entityDistanceExemptions", new String[0]).set(renderSettings.entityDistanceExemptions);
-        config.get(CAT_RENDER, "tileEntityDistanceExemptions", new String[0])
+        config.get(CAT_RENDER, "entityDistanceExemptions", DEFAULT_ENTITY_EXEMPTIONS)
+            .set(renderSettings.entityDistanceExemptions);
+        config.get(CAT_RENDER, "tileEntityDistanceExemptions", DEFAULT_TILE_ENTITY_EXEMPTIONS)
             .set(renderSettings.tileEntityDistanceExemptions);
         renderSettings.dimensionFogOverrides.forEach((dimension, fog) -> {
             String category = "dimension_fog_" + dimension;
@@ -652,8 +655,8 @@ public class CeleritasExtraGameOptions {
         public boolean itemVertexCache = true;
         public int entityRenderDistance;
         public int tileEntityRenderDistance;
-        public String[] entityDistanceExemptions = {"net.minecraft.entity.boss.EntityDragon"};
-        public String[] tileEntityDistanceExemptions = {"net.minecraft.tileentity.TileEntityBeacon"};
+        public String[] entityDistanceExemptions = DEFAULT_ENTITY_EXEMPTIONS.clone();
+        public String[] tileEntityDistanceExemptions = DEFAULT_TILE_ENTITY_EXEMPTIONS.clone();
         private final ExemptionCache entityExemptions = new ExemptionCache();
         private final ExemptionCache tileExemptions = new ExemptionCache();
 

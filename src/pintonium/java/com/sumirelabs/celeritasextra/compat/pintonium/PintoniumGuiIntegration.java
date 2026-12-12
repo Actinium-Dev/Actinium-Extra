@@ -18,7 +18,6 @@ import org.taumc.celeritas.api.options.structure.OptionStorage;
 import com.google.common.collect.ImmutableList;
 import com.sumirelabs.celeritasextra.client.CeleritasExtraClientMod;
 import com.sumirelabs.celeritasextra.compat.nothirium.ForgeExtraConfigElements;
-import com.sumirelabs.celeritasextra.compat.nothirium.VanillaExtraOptionsScreen;
 
 import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.common.MinecraftForge;
@@ -61,7 +60,7 @@ public final class PintoniumGuiIntegration {
         var groups = new ArrayList<OptionGroup>();
         collect(category.getChildElements(), "", category.getName(), storage, groups);
         return new OptionPage(OptionIdentifier.create("celeritasextra", category.getName()),
-            new TextComponentString(VanillaExtraOptionsScreen.label(category)), ImmutableList.copyOf(groups));
+            new TextComponentString(ForgeExtraConfigElements.label(category)), ImmutableList.copyOf(groups));
     }
 
     private static void collect(List<IConfigElement> entries, String context, String path, OptionStorage<?> storage,
@@ -76,7 +75,7 @@ public final class PintoniumGuiIntegration {
         for (int i = 0; i < entries.size(); i++) {
             var entry = entries.get(i);
             if (!entry.isProperty()) {
-                String label = VanillaExtraOptionsScreen.label(entry);
+                String label = ForgeExtraConfigElements.label(entry);
                 collect(entry.getChildElements(), context.isEmpty() ? label : context + " · " + label,
                     path + "/group_" + i, storage, groups);
             }

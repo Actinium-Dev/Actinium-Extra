@@ -128,6 +128,18 @@ public class CeleritasExtraGameOptionPages {
 
     private static final CeleritasExtraOptionsStorage celeritasExtraOpts = new CeleritasExtraOptionsStorage();
 
+    private static Option<String[]> exemptionList(String key, BiConsumer<CeleritasExtraGameOptions, String[]> setter,
+        Function<CeleritasExtraGameOptions, String[]> getter) {
+        var defaults = getter.apply(new CeleritasExtraGameOptions());
+        return OptionDefaults.register(OptionImpl.createBuilder(String[].class, celeritasExtraOpts)
+            .setId(optionId(key, String[].class, OptionContext.NONE))
+            .setName(TextComponent.translatable(key))
+            .setTooltip(TextComponent.translatable("celeritasextra.option.exemptions.tooltip"))
+            .setControl(option -> new CeleritasListControl(option, key, defaults))
+            .setBinding(setter, getter)
+            .build(), defaults);
+    }
+
     /**
      * Plain toggle with no flag, performance impact, or enable gate.
      */
@@ -756,6 +768,9 @@ public class CeleritasExtraGameOptionPages {
                 0, 256, 1, quantityOrDefault("sodium-extra.units.blocks", "generator.default"),
                 (opts, v) -> opts.renderSettings.entityRenderDistance = v,
                 opts -> opts.renderSettings.entityRenderDistance))
+            .add(exemptionList("celeritasextra.gui.entity_exemptions",
+                (opts, value) -> opts.renderSettings.entityDistanceExemptions = value,
+                opts -> opts.renderSettings.entityDistanceExemptions))
             .add(booleanOption("entity.ArmorStand.name",
                 (opts, v) -> opts.renderSettings.armorStands = v,
                 opts -> opts.renderSettings.armorStands))
@@ -790,6 +805,9 @@ public class CeleritasExtraGameOptionPages {
                 0, 256, 1, quantityOrDefault("sodium-extra.units.blocks", "generator.default"),
                 (opts, v) -> opts.renderSettings.tileEntityRenderDistance = v,
                 opts -> opts.renderSettings.tileEntityRenderDistance))
+            .add(exemptionList("celeritasextra.gui.tile_entity_exemptions",
+                (opts, value) -> opts.renderSettings.tileEntityDistanceExemptions = value,
+                opts -> opts.renderSettings.tileEntityDistanceExemptions))
             .add(booleanOption("moreculling.config.option.signTextCulling",
                 (opts, v) -> opts.renderSettings.signTextCulling = v,
                 opts -> opts.renderSettings.signTextCulling))

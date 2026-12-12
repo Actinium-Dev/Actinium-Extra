@@ -15,7 +15,7 @@ import org.taumc.celeritas.api.options.control.Control;
 import org.taumc.celeritas.api.options.structure.*;
 
 import com.sumirelabs.celeritasextra.client.gui.Translations;
-import com.sumirelabs.celeritasextra.compat.nothirium.VanillaExtraOptionsScreen;
+import com.sumirelabs.celeritasextra.compat.nothirium.ForgeExtraConfigElements;
 
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.text.ITextComponent;
@@ -36,7 +36,7 @@ final class PintoniumOption implements Option<Object> {
         this.element = element;
         this.id = OptionIdentifier.create("celeritasextra", path, Object.class);
         this.storage = storage;
-        String label = VanillaExtraOptionsScreen.label(element);
+        String label = ForgeExtraConfigElements.label(element);
         name = new TextComponentString(context.isEmpty() ? label : context + " · " + label);
         String key = element.getLanguageKey();
         String tooltipKey = key == null || key.isEmpty() ? "" : Translations.tooltipKey(key);

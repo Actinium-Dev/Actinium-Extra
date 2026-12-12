@@ -90,7 +90,7 @@ public final class OptionDefaults {
     }
 
     public static boolean canReset(Option<?> option) {
-        return option.isAvailable() && known(option) && !Objects.equals(option.getValue(), value(option));
+        return option.isAvailable() && known(option) && !Objects.deepEquals(option.getValue(), value(option));
     }
 
     @SuppressWarnings("unchecked")

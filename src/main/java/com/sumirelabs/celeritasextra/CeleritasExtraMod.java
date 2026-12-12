@@ -11,9 +11,10 @@ import java.io.File;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import com.sumirelabs.celeritasextra.compat.ActiniumOptionsAdapter;
 import com.sumirelabs.celeritasextra.compat.CeleritasGuiCompatibility;
 import com.sumirelabs.celeritasextra.compat.CeleritasOptionsAdapter;
-import com.sumirelabs.celeritasextra.compat.nothirium.StandaloneOptionsAdapter;
+import com.sumirelabs.celeritasextra.compat.RendererCompat;
 import com.sumirelabs.celeritasextra.compat.pintonium.PintoniumOptionsAdapter;
 
 import net.minecraftforge.fml.common.Loader;
@@ -74,7 +75,10 @@ public class CeleritasExtraMod {
         }
 
         if (actinium) {
-            StandaloneOptionsAdapter.register();
+            if (!RendererCompat.hasActiniumOptionsApi())
+                throw new IllegalStateException(
+                    "Celeritas Extra requires Actinium beta-0.1.1 or later with the RSO options API");
+            ActiniumOptionsAdapter.register();
         } else if (!CeleritasGuiCompatibility.hasControllerGui()) {
             PintoniumOptionsAdapter.register();
         } else {

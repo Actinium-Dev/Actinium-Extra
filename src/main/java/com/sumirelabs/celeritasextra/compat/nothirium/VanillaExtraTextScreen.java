@@ -27,22 +27,34 @@ public final class VanillaExtraTextScreen extends GuiScreen {
 
     private final GuiScreen parent;
     private final Consumer<Object> accept;
-    private final IConfigElement element;
+    private final String title;
+    private final boolean list;
+    private final Object[] defaults;
     private final List<String> draft = new ArrayList<>();
     private final List<GuiTextField> fields = new ArrayList<>();
     private int page;
     private int rows;
     private int firstRow;
 
-    VanillaExtraTextScreen(GuiScreen parent, ExtraOptionsSession session, IConfigElement element) {
-        this(parent, element, session.value(element), value -> session.set(element, value));
+    public VanillaExtraTextScreen(GuiScreen parent, IConfigElement element, Object value, Consumer<Object> accept) {
+        this(parent, ForgeExtraConfigElements.label(element), element.isList(), value,
+            element.getDefaults(), accept);
     }
 
-    public VanillaExtraTextScreen(GuiScreen parent, IConfigElement element, Object value, Consumer<Object> accept) {
+    public VanillaExtraTextScreen(GuiScreen parent, String title, List<String> value, List<String> defaults,
+        Consumer<List<String>> accept) {
+        this(parent, title, true, value.toArray(), defaults.toArray(),
+            selected -> accept.accept(List.of((String[]) selected)));
+    }
+
+    private VanillaExtraTextScreen(GuiScreen parent, String title, boolean list, Object value, Object[] defaults,
+        Consumer<Object> accept) {
         this.parent = parent;
         this.accept = accept;
-        this.element = element;
-        if (element.isList())
+        this.title = title;
+        this.list = list;
+        this.defaults = defaults;
+        if (list)
             Arrays.stream((Object[]) value).map(Object::toString).forEach(draft::add);
         else
             draft.add(value.toString());
@@ -70,10 +82,10 @@ public final class VanillaExtraTextScreen extends GuiScreen {
             field.setMaxStringLength(32767);
             field.setText(draft.get(index));
             fields.add(field);
-            if (element.isList())
+            if (list)
                 buttonList.add(new GuiButton(slot, left + fieldWidth + 5, field.y, 20, 20, "×"));
         }
-        if (element.isList()) {
+        if (list) {
             buttonList.add(new GuiButton(2002, width / 2 - 95, height - 54, 90, 20,
                 Translations.format("celeritasextra.gui.add_entry")));
             buttonList.add(new GuiButton(2003, width / 2 + 5, height - 54, 90, 20, I18n.format("controls.reset")));
@@ -94,7 +106,7 @@ public final class VanillaExtraTextScreen extends GuiScreen {
     protected void actionPerformed(GuiButton button) {
         captureFields();
         if (button.id == 2000) {
-            if (element.isList())
+            if (list)
                 accept.accept(draft.stream().map(String::trim).filter(s -> !s.isEmpty()).toArray(String[]::new));
             else
                 accept.accept(draft.getFirst());
@@ -109,7 +121,7 @@ public final class VanillaExtraTextScreen extends GuiScreen {
                 page = pages() - 1;
             } else if (button.id == 2003) {
                 draft.clear();
-                Arrays.stream(element.getDefaults()).map(Object::toString).forEach(draft::add);
+                Arrays.stream(defaults).map(Object::toString).forEach(draft::add);
                 page = 0;
             } else if (button.id == 2004 || button.id == 2005) {
                 page = Math.floorMod(page + (button.id == 2005 ? 1 : -1), pages());
@@ -154,7 +166,7 @@ public final class VanillaExtraTextScreen extends GuiScreen {
     @Override
     public void drawScreen(int x, int y, float partialTicks) {
         drawDefaultBackground();
-        drawCenteredString(fontRenderer, VanillaExtraOptionsScreen.label(element), width / 2, 18, 0xFFFFFF);
+        drawCenteredString(fontRenderer, title, width / 2, 18, 0xFFFFFF);
         if (pages() > 1)
             drawCenteredString(fontRenderer, (page + 1) + " / " + pages(), width / 2, 32, 0xAAAAAA);
         fields.forEach(GuiTextField::drawTextBox);

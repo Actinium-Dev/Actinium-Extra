@@ -16,6 +16,7 @@ import com.sumirelabs.celeritasextra.client.gui.Translations;
 import com.sumirelabs.celeritasextra.client.particle.ParticleClassRegistry;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.I18n;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.config.ConfigElement;
 import net.minecraftforge.common.config.Property;
@@ -28,6 +29,7 @@ import net.minecraftforge.fml.client.config.IConfigElement;
 public final class ForgeExtraConfigElements {
 
     private final CeleritasExtraGameOptions options;
+    private final boolean actinium;
     private final List<IConfigElement> categories = new ArrayList<>();
     private CeleritasExtraGameOptions.ScreenMode screenMode;
     private CeleritasExtraGameOptions.VerticalSyncOption vsync;
@@ -35,7 +37,12 @@ public final class ForgeExtraConfigElements {
     private CeleritasExtraGameOptions.VerticalSyncOption originalVsync;
 
     public ForgeExtraConfigElements(CeleritasExtraGameOptions options) {
+        this(options, false);
+    }
+
+    public ForgeExtraConfigElements(CeleritasExtraGameOptions options, boolean actinium) {
         this.options = options;
+        this.actinium = actinium;
         var mc = Minecraft.getMinecraft();
         var registry = ParticleClassRegistry.getInstance();
         registry.scanFactories(mc.effectRenderer);
@@ -47,48 +54,11 @@ public final class ForgeExtraConfigElements {
         dimensions.forEach(options.renderSettings::dimensionFog);
         options.writeChanges();
         options.applyForgeConfiguration();
-        originalScreenMode = screenMode = CeleritasExtraGameOptions.ScreenMode.getCurrent(options);
-        originalVsync = vsync = CeleritasExtraGameOptions.VerticalSyncOption.getCurrent(options);
-
         addCategory("animation", "sodium-extra.option.animations");
         addCategory("particle", "options.particles");
         addCategory("detail", "celeritasextra.option.page.sky_weather");
         addCategory("render", "celeritasextra.gui.render_settings");
         addCategory("extra", "celeritasextra.gui.misc_settings");
-
-        var window = new ArrayList<IConfigElement>();
-        var modes = CeleritasExtraGameOptions.ScreenMode.getAvailableOptions();
-        window.add(new DummyConfigElement("screenMode", "WINDOWED", ConfigGuiType.STRING,
-            "sodium.extras.options.screen.title", Arrays.stream(modes).map(Enum::name).toArray(String[]::new),
-            Arrays.stream(modes).map(CeleritasExtraGameOptions.ScreenMode::getLocalizedName).toArray(String[]::new)) {
-
-            {
-                value = screenMode.name();
-            }
-            @Override
-            public void set(Object selected) {
-                value = selected;
-                screenMode = CeleritasExtraGameOptions.ScreenMode.valueOf(selected.toString());
-            }
-
-        });
-        var syncModes = CeleritasExtraGameOptions.VerticalSyncOption.getAvailableOptions();
-        window.add(new DummyConfigElement("vsync", "ON", ConfigGuiType.STRING, "options.vsync",
-            Arrays.stream(syncModes).map(Enum::name).toArray(String[]::new),
-            Arrays.stream(syncModes).map(CeleritasExtraGameOptions.VerticalSyncOption::getLocalizedName)
-                .toArray(String[]::new)) {
-
-            {
-                value = vsync.name();
-            }
-            @Override
-            public void set(Object selected) {
-                value = selected;
-                vsync = CeleritasExtraGameOptions.VerticalSyncOption.valueOf(selected.toString());
-            }
-
-        });
-        categories.add(new DummyCategoryElement("window", "celeritasextra.gui.window_settings", window));
 
         var particleElements = new ArrayList<IConfigElement>();
         registry.getDiscoveredClasses().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey())
@@ -97,8 +67,9 @@ public final class ForgeExtraConfigElements {
                     .add(new DummyConfigElement(entry.getValue() + " (" + registry.getModName(entry.getKey()) + ")",
                         100, ConfigGuiType.INTEGER, "", 0, 100) {
 
-                        {
-                            value = registry.getSpawnPercentage(entry.getKey());
+                        @Override
+                        public Object get() {
+                            return registry.getSpawnPercentage(entry.getKey());
                         }
                         @Override
                         public String getComment() {
@@ -108,7 +79,6 @@ public final class ForgeExtraConfigElements {
                         }
                         @Override
                         public void set(Object selected) {
-                            value = selected;
                             registry.setSpawnPercentage(entry.getKey(), ((Number) selected).intValue());
                             options.forgeConfiguration().get("particle_classes", "disabledClasses", new String[0])
                                 .set(registry.getDisabledClassesArray());
@@ -141,7 +111,44 @@ public final class ForgeExtraConfigElements {
         }
         categories
             .add(new DummyCategoryElement("dimensionFog", "celeritasextra.option.page.dimension_fog", fogElements));
-        arrangeVideoPages(window, particleElements, fogElements);
+        arrangeVideoPages(actinium ? List.of() : windowModes(), particleElements, fogElements);
+    }
+
+    private List<IConfigElement> windowModes() {
+        originalScreenMode = screenMode = CeleritasExtraGameOptions.ScreenMode.getCurrent(options);
+        originalVsync = vsync = CeleritasExtraGameOptions.VerticalSyncOption.getCurrent(options);
+        var modes = CeleritasExtraGameOptions.ScreenMode.getAvailableOptions();
+        var mode = new DummyConfigElement("screenMode", "WINDOWED", ConfigGuiType.STRING,
+            "sodium.extras.options.screen.title", Arrays.stream(modes).map(Enum::name).toArray(String[]::new),
+            Arrays.stream(modes).map(CeleritasExtraGameOptions.ScreenMode::getLocalizedName).toArray(String[]::new)) {
+
+            @Override
+            public Object get() {
+                return screenMode.name();
+            }
+            @Override
+            public void set(Object selected) {
+                screenMode = CeleritasExtraGameOptions.ScreenMode.valueOf(selected.toString());
+            }
+
+        };
+        var syncModes = CeleritasExtraGameOptions.VerticalSyncOption.getAvailableOptions();
+        var sync = new DummyConfigElement("vsync", "ON", ConfigGuiType.STRING, "options.vsync",
+            Arrays.stream(syncModes).map(Enum::name).toArray(String[]::new),
+            Arrays.stream(syncModes).map(CeleritasExtraGameOptions.VerticalSyncOption::getLocalizedName)
+                .toArray(String[]::new)) {
+
+            @Override
+            public Object get() {
+                return vsync.name();
+            }
+            @Override
+            public void set(Object selected) {
+                vsync = CeleritasExtraGameOptions.VerticalSyncOption.valueOf(selected.toString());
+            }
+
+        };
+        return List.of(mode, sync);
     }
 
     private void arrangeVideoPages(List<IConfigElement> window, List<IConfigElement> particles,
@@ -210,7 +217,7 @@ public final class ForgeExtraConfigElements {
         hud.add(new DummyCategoryElement("debug", "celeritasextra.group.debug",
             take(overlay, "steadyDebugHud", "steadyDebugHudRefreshInterval")));
         hud.addAll(overlay);
-        window.addAll(take(extra, "menuFpsLimit", "inactiveFpsLimit", "minimizedFpsLimit"));
+        var frameLimits = take(extra, "menuFpsLimit", "inactiveFpsLimit", "minimizedFpsLimit");
         extra.addAll(take(render, "preventShaders"));
         if (!particles.isEmpty())
             particle.add(new DummyCategoryElement("particleClasses", "celeritasextra.gui.particle_classes", particles));
@@ -222,6 +229,7 @@ public final class ForgeExtraConfigElements {
         var extras = new ArrayList<IConfigElement>();
         extras.addAll(extra);
         extras.addAll(window);
+        extras.addAll(frameLimits);
         categories.clear();
         page("animation", "sodium-extra.option.animations", animation);
         page("particle", "options.particles", particle);
@@ -257,15 +265,18 @@ public final class ForgeExtraConfigElements {
         var source = options.forgeConfiguration().getCategory(category);
         var children = new ArrayList<IConfigElement>();
         for (Property property : source.getOrderedValues()) {
-            if (property.getName().equals("useNewGui")
-                && !com.sumirelabs.celeritasextra.compat.CeleritasGuiCompatibility.hasControllerGui())
+            String name = property.getName();
+            if (actinium && (name.equals("showUndoButton") || name.equals("showResetButton")))
                 continue;
-            if (property.getName().equals("replaceSearchWithRso")
-                && !com.sumirelabs.celeritasextra.compat.CeleritasGuiCompatibility.hasNativeSearch())
+            if (name.equals("useNewGui") && (actinium
+                || !com.sumirelabs.celeritasextra.compat.CeleritasGuiCompatibility.hasControllerGui()))
                 continue;
-            if (property.getName().equals("useAdaptiveSync"))
+            if (name.equals("replaceSearchWithRso") && (actinium
+                || !com.sumirelabs.celeritasextra.compat.CeleritasGuiCompatibility.hasNativeSearch()))
                 continue;
-            String key = ForgeExtraTranslations.key(category, property.getName());
+            if (name.equals("useAdaptiveSync"))
+                continue;
+            String key = ForgeExtraTranslations.key(category, name);
             if (key != null)
                 property.setLanguageKey(key);
             if (category.equals("render") && property.getName().equals("cloudTranslucency")) {
@@ -289,6 +300,11 @@ public final class ForgeExtraConfigElements {
 
     public List<IConfigElement> categories() {
         return categories;
+    }
+
+    public static String label(IConfigElement element) {
+        String key = element.getLanguageKey();
+        return key != null && !key.isEmpty() && I18n.hasKey(key) ? Translations.format(key) : element.getName();
     }
 
     static IConfigElement enumElement(Property property, Enum<?>[] values, String[] labels) {
