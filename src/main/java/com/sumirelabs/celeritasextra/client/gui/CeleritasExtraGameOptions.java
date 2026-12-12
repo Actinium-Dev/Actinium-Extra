@@ -23,8 +23,6 @@ import com.sumirelabs.celeritasextra.client.particle.ParticleClassRegistry;
 import com.sumirelabs.celeritasextra.compat.window.WindowCompat;
 
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.common.ForgeEarlyConfig;
-import net.minecraftforge.common.config.ConfigManager;
 import net.minecraftforge.common.config.Configuration;
 
 /**
@@ -441,7 +439,7 @@ public class CeleritasExtraGameOptions {
 
         /**
          * Returns only the VSync options supported by the current GPU/driver.
-         * Uses SDL's swap-interval support.
+         * Queries the active window backend.
          */
         public static VerticalSyncOption[] getAvailableOptions() {
             boolean adaptiveSupported = WindowCompat.supportsAdaptiveVsync();
@@ -462,7 +460,7 @@ public class CeleritasExtraGameOptions {
             if (!Minecraft.getMinecraft().gameSettings.enableVsync) {
                 return OFF;
             }
-            return opts.extraSettings.useAdaptiveSync ? ADAPTIVE : ON;
+            return opts.extraSettings.useAdaptiveSync && WindowCompat.supportsAdaptiveVsync() ? ADAPTIVE : ON;
         }
 
         /**
@@ -490,7 +488,7 @@ public class CeleritasExtraGameOptions {
                     mc.gameSettings.enableVsync = true;
                 }
             }
-            Display.setVSyncEnabled(mc.gameSettings.enableVsync);
+            WindowCompat.setVsync(mc.gameSettings.enableVsync);
             mc.gameSettings.saveOptions();
         }
 
@@ -498,7 +496,7 @@ public class CeleritasExtraGameOptions {
 
     /**
      * Screen mode options: Windowed, Borderless Fullscreen, Exclusive Fullscreen.
-     * Borderless uses Cleanroom's built-in Display.toggleBorderless() via ForgeEarlyConfig.
+     * The renderer or window backend may also manage the live display mode.
      */
     public enum ScreenMode {
 
@@ -515,11 +513,15 @@ public class CeleritasExtraGameOptions {
             return Translations.format(this.translationKey);
         }
 
+        public static ScreenMode[] getAvailableOptions() {
+            return WindowModeSupport.canOfferBorderless() ? values() : new ScreenMode[]{WINDOWED, FULLSCREEN};
+        }
+
         /**
          * Gets the current screen mode from the live display state.
          */
         public static ScreenMode getCurrent(CeleritasExtraGameOptions opts) {
-            if (WindowCompat.isBorderless()) {
+            if (WindowModeSupport.canOfferBorderless() && WindowCompat.isBorderless()) {
                 return BORDERLESS;
             }
             Minecraft minecraft = Minecraft.getMinecraft();
@@ -527,7 +529,7 @@ public class CeleritasExtraGameOptions {
         }
 
         /**
-         * Sets the screen mode by updating Cleanroom's ForgeEarlyConfig and toggling fullscreen as needed.
+         * Updates the loader's fullscreen preference before entering fullscreen.
          */
         public static void apply(CeleritasExtraGameOptions opts, ScreenMode mode) {
             var mc = Minecraft.getMinecraft();
@@ -539,16 +541,10 @@ public class CeleritasExtraGameOptions {
                 mc.toggleFullscreen();
             }
 
-            saveBorderlessPreference(mode);
+            WindowCompat.saveBorderlessPreference(mode == BORDERLESS);
             if (mode != WINDOWED)
                 mc.toggleFullscreen();
             mc.gameSettings.saveOptions();
-        }
-
-        /** Persist the Cleanroom preference separately from Minecraft's fullscreen flag. */
-        static void saveBorderlessPreference(ScreenMode mode) {
-            ForgeEarlyConfig.WINDOW_BORDERLESS_REPLACES_FULLSCREEN = mode == BORDERLESS;
-            ConfigManager.sync(ForgeEarlyConfig.class);
         }
 
     }

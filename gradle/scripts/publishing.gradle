@@ -1,0 +1,89 @@
+import groovy.json.JsonOutput
+
+def remoteMaven = publish_to_maven.toBoolean()
+def localMaven = publish_to_local_maven.toBoolean()
+def hasCurseforge = !curseforge_project_id.isBlank()
+def hasModrinth = !modrinth_project_id.isBlank()
+def artifact = releaseJar.flatMap { it.archiveFile }
+def stage = versioning.stage.map {
+    def name = it.name().toLowerCase(Locale.ROOT)
+    name == 'rc' ? 'beta' : name
+}
+
+if (remoteMaven || localMaven) {
+    publishing {
+        publications {
+            mavenJava(MavenPublication) {
+                artifactId = mod_id
+                artifact(releaseJar)
+                if (generate_sources_jar.toBoolean()) artifact(tasks.named('sourcesJar'))
+                pom {
+                    name = mod_name
+                    description = mod_description
+                    url = mod_url
+                    licenses {
+                        license {
+                            name = 'GNU Lesser General Public License v3.0 only'
+                            url = 'https://spdx.org/licenses/LGPL-3.0-only.html'
+                            distribution = 'repo'
+                        }
+                    }
+                }
+            }
+        }
+        if (remoteMaven && !localMaven) {
+            repositories {
+                maven {
+                    name = maven_name
+                    url = maven_url
+                    credentials {
+                        username = providers.environmentVariable('MAVEN_USERNAME')
+                            .orElse(providers.gradleProperty("${maven_name}Username")).orNull
+                        password = providers.environmentVariable('MAVEN_PASSWORD')
+                            .orElse(providers.gradleProperty("${maven_name}Password")).orNull
+                    }
+                }
+            }
+        }
+    }
+}
+
+publishMods {
+    file = artifact
+    version = releaseVersion
+    displayName = "${mod_name} ${releaseVersion}"
+    def releaseTypes = [alpha: ALPHA, beta: BETA, release: STABLE]
+    type = stage.map { releaseTypes[it] ?: releaseTypes.release }
+    modLoaders.add('forge')
+    maxRetries = 5
+    def notes = providers.environmentVariable('CHANGELOG_FILE').orElse('RELEASE_NOTES.md')
+    changelog = providers.fileContents(layout.projectDirectory.file(notes)).asText.orElse('')
+    if (hasCurseforge) {
+        curseforge {
+            projectId = curseforge_project_id
+            accessToken = providers.environmentVariable('CURSEFORGE_TOKEN')
+            minecraftVersions.add('1.12.2')
+            client = true
+            server = false
+        }
+    }
+    if (hasModrinth) {
+        modrinth {
+            projectId = modrinth_project_id
+            accessToken = providers.environmentVariable('MODRINTH_TOKEN')
+            minecraftVersions.add('1.12.2')
+        }
+    }
+}
+
+tasks.register('printReleaseType') {
+    inputs.property('releaseType', stage)
+    doLast { println(inputs.properties.releaseType) }
+}
+tasks.register('printReleaseInfo') {
+    inputs.property('info', stage.map { type ->
+        JsonOutput.toJson(version: releaseVersion, type: type, maven: remoteMaven && !localMaven,
+            curseforge: hasCurseforge, modrinth: hasModrinth)
+    })
+    doLast { println(inputs.properties.info) }
+}

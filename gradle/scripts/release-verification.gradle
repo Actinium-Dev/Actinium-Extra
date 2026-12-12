@@ -1,0 +1,82 @@
+import groovy.json.JsonSlurper
+import java.lang.classfile.Attributes
+import java.lang.classfile.ClassFile
+import java.util.jar.JarFile
+
+def verifyReleaseJar = tasks.register('verifyReleaseJar') {
+    group = 'verification'
+    inputs.file(releaseJar.flatMap { it.archiveFile })
+    inputs.property('modId', mod_id)
+    inputs.property('modName', mod_name)
+    inputs.property('modPackage', root_package)
+    inputs.property('modVersion', releaseVersion)
+    doLast {
+        def id = inputs.properties.modId
+        def name = inputs.properties.modName
+        def version = inputs.properties.modVersion
+        def pkg = inputs.properties.modPackage.replace('.', '/')
+        new JarFile(inputs.files.singleFile).withCloseable { jar ->
+            def read = { path ->
+                def entry = jar.getJarEntry(path)
+                if (entry == null) throw new GradleException("Release artifact is missing ${path}")
+                jar.getInputStream(entry).withCloseable { it.bytes }
+            }
+            def json = { path -> new JsonSlurper().parse(read(path)) }
+            def metadata = json('mcmod.info')
+            assert metadata.modList.size() == 1
+            def modMetadata = metadata.modList[0]
+            assert modMetadata.modid == id
+            assert modMetadata.version == version
+            assert metadata.jar.mixins*.config == ["${id}.mixin.json".toString()]
+            assert metadata.jar.license == 'LGPL-3.0-only'
+            assert json('pack.mcmeta').pack == [pack_format: 3, description: "${name} Resources".toString()]
+
+            def parser = ClassFile.of()
+            def mod = parser.parse(read("${pkg}/CeleritasExtraMod.class"))
+            def annotation = mod.findAttribute(Attributes.runtimeVisibleAnnotations()).orElseThrow()
+                .annotations().find { it.className().stringValue() == 'Lnet/minecraftforge/fml/common/Mod;' }
+            def values = annotation.elements().collectEntries { [(it.name().stringValue()): it.value()] }
+            assert values.modid.stringValue() == id
+            assert values.name.stringValue() == name
+            assert values.version.stringValue() == version
+            def dependencies = values.dependencies.stringValue().split(';') as List
+            assert dependencies.containsAll(['after:actinium', 'after:celeritas'])
+            assert !dependencies.any { it.startsWith('required-after:') }
+
+            def manifest = jar.manifest.mainAttributes
+            def atFile = "${id}_at.cfg"
+            assert metadata.jar.at == [atFile.toString()]
+            assert manifest.getValue('FMLAT') == atFile
+            def atRules = new String(read("META-INF/${atFile}"), 'UTF-8').readLines()
+            assert atRules.contains('public net.minecraft.client.gui.GuiTextField field_146225_q')
+            assert manifest.getValue('FMLCorePlugin') == "${inputs.properties.modPackage}.compat.ExtraLoadingPlugin"
+            assert manifest.getValue('FMLCorePluginContainsFMLMod') == 'true'
+            assert manifest.getValue('ModType') == null
+            read("${pkg}/compat/ExtraLoadingPlugin.class")
+            read('META-INF/LICENSE.md')
+            def mixins = json("${id}.mixin.json")
+            assert mixins.compatibilityLevel == 'JAVA_8'
+            read(mixins.plugin.replace('.', '/') + '.class')
+            mixins.client.each { read(mixins.package.replace('.', '/') + '/' + it.replace('.', '/') + '.class') }
+            ['PintoniumGuiIntegration', 'PintoniumOption', 'PintoniumControl', 'PintoniumActionElement'].each {
+                read("${pkg}/compat/pintonium/${it}.class")
+            }
+            ['en_us', 'ja_jp', 'ru_ru', 'zh_cn'].each { read("assets/${id}/lang/${it}.lang") }
+            jar.entries().each { entry ->
+                if (entry.name.endsWith('.class')) {
+                    assert entry.name.startsWith("${pkg}/") : "Unexpected class in release: ${entry.name}"
+                    assert parser.parse(read(entry.name)).majorVersion() <= 52 : "Java 8 required for ${entry.name}"
+                }
+            }
+            def mappings = json(mixins.refmap).mappings
+            def selector = { path, source, expected ->
+                def target = mappings["${pkg}/mixin/${path}".toString()]?.get(source)
+                assert target?.contains(expected) : "Missing SRG selector ${expected} for ${path}.${source}"
+            }
+            selector('animation/MixinTextureAtlasSprite', 'updateAnimation()V', 'func_94219_l')
+            selector('background_fps/MixinMinecraft', 'getLimitFramerate', 'func_90020_K')
+            selector('options_search/MixinOptionsScreen', 'initGui', 'func_73866_w_')
+        }
+    }
+}
+tasks.check.dependsOn(verifyReleaseJar)

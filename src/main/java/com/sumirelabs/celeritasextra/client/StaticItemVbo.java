@@ -8,11 +8,12 @@ package com.sumirelabs.celeritasextra.client;
 
 import java.util.List;
 
-import org.lwjgl.opengl.GL;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
-import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.opengl.GL32;
+import org.lwjgl.opengl.GLContext;
 
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -38,40 +39,47 @@ final class StaticItemVbo {
 
     static boolean supports(VertexFormat format) {
         return OpenGlHelper.vboSupported && format == DefaultVertexFormats.ITEM && format.getSize() == STRIDE
-            && format.getElements().equals(ITEM_ELEMENTS) && GL.getCapabilities().OpenGL30
-            && GL.getCapabilities().glPushClientAttrib != 0;
+            && format.getElements().equals(ITEM_ELEMENTS) && supportsClientArrays();
+    }
+
+    private static boolean supportsClientArrays() {
+        var capabilities = GLContext.getCapabilities();
+        if (!capabilities.OpenGL30)
+            return false;
+        if (capabilities.OpenGL32)
+            return (GL11.glGetInteger(GL32.GL_CONTEXT_PROFILE_MASK)
+                & GL32.GL_CONTEXT_COMPATIBILITY_PROFILE_BIT) != 0;
+        return capabilities.OpenGL31
+            ? capabilities.GL_ARB_compatibility
+            : (GL11.glGetInteger(GL30.GL_CONTEXT_FLAGS) & GL30.GL_CONTEXT_FLAG_FORWARD_COMPATIBLE_BIT) == 0;
     }
 
     static StaticItemVbo upload(int[] data) {
-        var bytes = MemoryUtil.memAlloc(data.length * Integer.BYTES);
+        var bytes = BufferUtils.createByteBuffer(data.length * Integer.BYTES);
+        bytes.asIntBuffer().put(data);
+        var vbo = new VertexBuffer(DefaultVertexFormats.ITEM);
+        int previous = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int vao = GL30.glGenVertexArrays();
+        boolean ready = false;
+        GL11.glPushClientAttrib(GL11.GL_CLIENT_VERTEX_ARRAY_BIT);
         try {
-            bytes.asIntBuffer().put(data);
-            var vbo = new VertexBuffer(DefaultVertexFormats.ITEM);
-            int previous = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-            int vao = GL30.glGenVertexArrays();
-            boolean ready = false;
-            GL11.glPushClientAttrib(GL11.GL_CLIENT_VERTEX_ARRAY_BIT);
-            try {
-                if (vao == 0)
-                    return null;
-                vbo.bufferData(bytes);
-                GL30.glBindVertexArray(vao);
-                vbo.bindBuffer();
-                if (GL15.glGetBufferParameteri(GL15.GL_ARRAY_BUFFER, GL15.GL_BUFFER_SIZE) != bytes.remaining())
-                    return null;
-                configureArrays();
-                ready = true;
-                return new StaticItemVbo(vbo, vao);
-            } finally {
-                GL30.glBindVertexArray(previous);
-                GL11.glPopClientAttrib();
-                if (!ready) {
-                    GL30.glDeleteVertexArrays(vao);
-                    vbo.deleteGlBuffers();
-                }
-            }
+            if (vao == 0)
+                return null;
+            vbo.bufferData(bytes);
+            GL30.glBindVertexArray(vao);
+            vbo.bindBuffer();
+            if (GL15.glGetBufferParameteri(GL15.GL_ARRAY_BUFFER, GL15.GL_BUFFER_SIZE) != bytes.remaining())
+                return null;
+            configureArrays();
+            ready = true;
+            return new StaticItemVbo(vbo, vao);
         } finally {
-            MemoryUtil.memFree(bytes);
+            GL30.glBindVertexArray(previous);
+            GL11.glPopClientAttrib();
+            if (!ready) {
+                GL30.glDeleteVertexArrays(vao);
+                vbo.deleteGlBuffers();
+            }
         }
     }
 

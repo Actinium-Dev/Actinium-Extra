@@ -10,23 +10,24 @@ import com.sumirelabs.celeritasextra.client.gui.Translations;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.GuiOptions;
 import net.minecraft.client.gui.GuiVideoSettings;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
-/** Adds an entry to the vanilla video screen without linking either Sodium-derived GUI. */
-public final class NothiriumOptionsAdapter {
+/** Adds an entry to the game's options for renderers using the standalone Extra screen. */
+public final class StandaloneOptionsAdapter {
 
-    private NothiriumOptionsAdapter() {}
+    private StandaloneOptionsAdapter() {}
 
     public static void register() {
-        MinecraftForge.EVENT_BUS.register(new NothiriumOptionsAdapter());
+        MinecraftForge.EVENT_BUS.register(new StandaloneOptionsAdapter());
     }
 
     @SubscribeEvent
     public void addButton(GuiScreenEvent.InitGuiEvent.Post event) {
-        if (!(event.getGui() instanceof GuiVideoSettings))
+        if (!(event.getGui() instanceof GuiOptions || event.getGui() instanceof GuiVideoSettings))
             return;
         var buttons = event.getButtonList();
         // Use a distinct button type so other mods' numeric IDs cannot trigger our action.
@@ -60,7 +61,7 @@ public final class NothiriumOptionsAdapter {
 
     @SubscribeEvent
     public void openSettings(GuiScreenEvent.ActionPerformedEvent.Pre event) {
-        if (!(event.getGui() instanceof GuiVideoSettings) || !(event.getButton() instanceof ExtraButton))
+        if (!(event.getButton() instanceof ExtraButton))
             return;
         event.setCanceled(true);
         Minecraft.getMinecraft().gameSettings.saveOptions();

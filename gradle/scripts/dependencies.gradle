@@ -1,0 +1,67 @@
+def rendererJars = [providers.gradleProperty('renderer_jar').orNull]
+rendererJars += providers.gradleProperty('renderer_dependency_jars').getOrElse('').tokenize(File.pathSeparator)
+rendererJars = rendererJars.findAll().collect { file(it) }
+rendererJars.each { jar ->
+    if (!jar.isFile() || !jar.name.endsWith('.jar')) {
+        throw new GradleException("Renderer jar not found: ${jar}")
+    }
+}
+
+repositories {
+    flatDir {
+        name = 'LocalRenderers'
+        dirs 'libs'
+        dirs rendererJars*.parentFile.unique()
+        content { includeGroup 'local.renderer' }
+    }
+    maven {
+        name = 'Cleanroom'
+        url = 'https://maven.cleanroommc.com'
+        content {
+            includeGroup 'com.cleanroommc'
+            includeGroup 'zone.rong'
+        }
+    }
+    maven {
+        name = 'CurseMaven'
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+    maven {
+        name = 'WagYourTail'
+        url = 'https://maven.wagyourtail.xyz/releases'
+        content { includeGroup 'xyz.wagyourtail.jvmdowngrader' }
+    }
+    mavenCentral()
+}
+
+repositories.withType(MavenArtifactRepository).configureEach { repository ->
+    if (repository.url?.host == 'nexus.jsdu.cn') {
+        repository.content {
+            // These coordinates are generated in Unimined's local Maven repositories.
+            excludeModuleByRegex 'net\\.minecraft', 'minecraft-outlands-.*'
+            excludeGroupByRegex 'remapped_.*'
+            excludeGroup 'local.renderer'
+        }
+    }
+}
+
+dependencies {
+    compileOnly('zone.rong:mixinbooter:11.18') { transitive = false }
+    compileOnly('com.cleanroommc:assetmover:2.5') { transitive = false }
+
+    // The committed renderer jar uses SRG names despite its dev classifier.
+    modCompileOnly 'local.renderer:celeritas-forge-mc12.2:2.4.0:dev'
+    pintoniumModCompileOnly 'curse.maven:pintonium-1549315:9051771'
+    rendererJars.each { jar ->
+        modRuntimeOnly "local.renderer:${jar.name - '.jar'}:local"
+    }
+
+    java8Api('xyz.wagyourtail.jvmdowngrader:jvmdowngrader-java-api:1.3.5:downgraded-8') {
+        transitive = false
+    }
+    if (enable_junit_testing.toBoolean()) {
+        testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+}

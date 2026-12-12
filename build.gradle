@@ -1,0 +1,241 @@
+import groovy.json.JsonOutput
+import org.jetbrains.gradle.ext.Gradle
+import xyz.wagyourtail.jvmdg.gradle.task.DowngradeJar
+
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'top.outlands.unimined' version '1.4.49'
+    id 'net.kyori.blossom' version '2.2.0'
+    id 'org.jetbrains.gradle.plugin.idea-ext' version '1.4.1'
+    id 'com.cleanroommc.versioning' version '3.4.0'
+    id 'xyz.wagyourtail.jvmdowngrader' version '1.3.5'
+    id 'com.gradleup.shadow' version '9.6.1'
+    id 'com.diffplug.spotless' version '8.11.0' apply false
+    id 'me.modmuss50.mod-publish-plugin' version '2.2.1'
+}
+
+group = root_package
+base.archivesName = mod_id
+
+def modVersion = version.toString()
+def mixinConfig = "${mod_id}.mixin.json"
+def accessTransformerFile = "${mod_id}_at.cfg"
+def loadingPlugin = "${root_package}.compat.ExtraLoadingPlugin"
+def testing = enable_junit_testing.toBoolean()
+def loaderVersion = providers.gradleProperty('outlands_loader_version').get()
+def username = minecraft_username
+def extraJvmArguments = extra_jvm_args.tokenize()
+def foundationDebug = enable_foundation_debug.toBoolean()
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    if (generate_sources_jar.toBoolean()) withSourcesJar()
+    if (generate_javadocs_jar.toBoolean()) withJavadocJar()
+}
+
+sourceSets {
+    pintonium
+    pintoniumTest
+    main {
+        blossom {
+            javaSources {
+                property('mod_id', mod_id)
+                property('mod_name', mod_name)
+                property('mod_version', modVersion)
+            }
+            resources {
+                property('mod_id', mod_id)
+                property('mod_name', mod_name)
+                property('mod_version', modVersion)
+                property('mod_description', mod_description)
+                property('mod_authors', JsonOutput.toJson(mod_authors.split(',').collect { it.trim() }))
+                property('mod_credits', mod_credits)
+                property('mod_url', mod_url)
+                property('mod_update_json', mod_update_json)
+                property('mod_logo_path', mod_logo_path)
+                property('mod_issue_tracker', mod_issue_tracker)
+                property('mixin_config', mixinConfig)
+            }
+        }
+    }
+}
+
+configurations {
+    modCompileOnly
+    compileOnly.extendsFrom(modCompileOnly)
+    modRuntimeOnly
+    runtimeOnly.extendsFrom(modRuntimeOnly)
+    pintoniumModCompileOnly
+    pintoniumCompileOnly.extendsFrom(pintoniumModCompileOnly)
+    pintoniumImplementation.extendsFrom(implementation)
+    pintoniumTestImplementation.extendsFrom(testImplementation, pintoniumCompileOnly)
+    pintoniumTestRuntimeOnly.extendsFrom(testRuntimeOnly)
+    java8Api
+}
+
+apply from: 'gradle/scripts/dependencies.gradle'
+
+unimined.minecraft {
+    version '1.12.2'
+    mappings {
+        mcp('stable', '39-1.12')
+        stubs(['searge', 'mcp']) {
+            c(['net/minecraft/client/settings/KeyBinding', 'net/minecraft/client/settings/KeyBinding']) {
+                // Forge changes the field's descriptor. ModularUI's refmap uses the patched type.
+                f(['field_74514_b;Lnet/minecraftforge/client/settings/KeyBindingMap;',
+                    'HASH;Lnet/minecraftforge/client/settings/KeyBindingMap;'])
+            }
+        }
+    }
+    outlands {
+        // Keep LWJGL 2 calls intact so the same jar also runs on Forge and Cleanroom 0.6.x.
+        accessTransformer "src/main/resources/${accessTransformerFile}"
+        jarMetadata {
+            license 'LGPL-3.0-only'
+            at accessTransformerFile
+        }
+        loader loaderVersion
+        runs.config('client') {
+            args += ['--accessToken', '${auth_access_token}']
+        }
+        runs.all {
+            systemProperty 'outlands.dev.mixin', mixinConfig
+            args += ['--username', username]
+            jvmArgs += extraJvmArguments
+            if (foundationDebug) {
+                systemProperty 'foundation.dump', 'true'
+                systemProperty 'foundation.verbose', 'true'
+            }
+        }
+    }
+    defaultRemapJar = false
+    remap(tasks.named('jar').get()) {
+        mixinRemap {
+            enableBaseMixin()
+            enableMixinExtra()
+        }
+        asJar {
+            destinationDirectory.set(layout.buildDirectory.dir('intermediates/srg'))
+        }
+    }
+    mods {
+        // Forge builds use an access transformer. Ignore leftover Fabric access wideners.
+        remap(configurations.modCompileOnly) { catchAWNamespaceAssertion() }
+        remap(configurations.modRuntimeOnly) { catchAWNamespaceAssertion() }
+        remap(configurations.pintoniumModCompileOnly) { catchAWNamespaceAssertion() }
+    }
+}
+
+sourceSets.main.runtimeClasspath += sourceSets.pintonium.output
+tasks.named('runClient') { dependsOn(tasks.named('pintoniumClasses')) }
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.compileClasspath
+sourceSets.pintonium.compileClasspath += sourceSets.main.output +
+    (sourceSets.main.compileClasspath - configurations.modCompileOnly)
+sourceSets.pintoniumTest.compileClasspath += sourceSets.main.output + sourceSets.pintonium.output +
+    sourceSets.pintonium.compileClasspath
+sourceSets.pintoniumTest.runtimeClasspath += sourceSets.pintoniumTest.compileClasspath
+
+if (!testing) {
+    sourceSets.test.java.setSrcDirs([])
+    sourceSets.pintoniumTest.java.setSrcDirs([])
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    testLogging.showStandardStreams = show_testing_output.toBoolean()
+}
+
+def testPintonium = tasks.register('testPintonium', Test) {
+    group = 'verification'
+    description = "Tests integration against Pintonium's independent GUI API."
+    testClassesDirs = sourceSets.pintoniumTest.output.classesDirs
+    classpath = sourceSets.pintoniumTest.runtimeClasspath
+}
+tasks.check.dependsOn(testPintonium)
+
+tasks.processResources {
+    filesMatching(accessTransformerFile) { it.path = "META-INF/${it.path}" }
+}
+
+tasks.jar {
+    archiveClassifier = 'dev'
+    destinationDirectory = layout.buildDirectory.dir('intermediates/mcp')
+    from(sourceSets.pintonium.output)
+    from('LICENSE.md') { into 'META-INF' }
+    manifest.attributes(
+        'FMLAT': accessTransformerFile,
+        'FMLCorePlugin': loadingPlugin,
+        'FMLCorePluginContainsFMLMod': 'true',
+        'ForceLoadAsMod': 'true'
+    )
+}
+tasks.named('shadowJar') { enabled = false }
+tasks.withType(Jar).matching { it.name == 'sourcesJar' }.configureEach {
+    from(sourceSets.pintonium.allSource)
+    includeEmptyDirs = false
+}
+
+def remappedJar = tasks.named('remapJar', AbstractArchiveTask)
+def java8Jar = tasks.named('downgradeJar', DowngradeJar) {
+    inputFile = remappedJar.flatMap { it.archiveFile }
+    dependsOn(remappedJar)
+    classpath = sourceSets.main.compileClasspath + sourceSets.pintonium.compileClasspath
+    downgradeTo = JavaVersion.VERSION_1_8
+    multiReleaseOriginal = false
+    multiReleaseVersions = [] as Set
+    destinationDirectory = layout.buildDirectory.dir('intermediates/java8')
+}
+
+def distributionJar = tasks.register('distributionJar', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+    dependsOn(java8Jar)
+    archiveClassifier = ''
+    configurations = [project.configurations.java8Api]
+    from(java8Jar.map { zipTree(it.archiveFile.get().asFile) }) {
+        exclude 'META-INF/MANIFEST.MF'
+    }
+    manifest.inheritFrom(tasks.jar.manifest)
+    relocate 'xyz.wagyourtail.jvmdg', "${root_package}.shadow.jvmdg"
+}
+tasks.assemble.dependsOn(distributionJar)
+
+idea {
+    module.inheritOutputDirs = true
+    project.settings {
+        runConfigurations {
+            'Build'(Gradle) { taskNames = ['build'] }
+            'Run Client'(Gradle) { taskNames = ['runClient'] }
+        }
+    }
+}
+
+if (enable_spotless.toBoolean()) {
+    apply plugin: 'com.diffplug.spotless'
+    spotless {
+        encoding 'UTF-8'
+        java {
+            target 'src/*/java/**/*.java'
+            toggleOffOn()
+            importOrderFile 'gradle/spotless/spotless.importorder'
+            removeUnusedImports()
+            eclipse().configFile('gradle/spotless/spotless.eclipseformat.xml')
+            trimTrailingWhitespace()
+            endWithNewline()
+        }
+        format('misc') {
+            target '*.gradle', '*.properties', 'gradle/scripts/*.gradle', '.github/workflows/*.yml'
+            trimTrailingWhitespace()
+            endWithNewline()
+        }
+    }
+}
+
+ext.releaseJar = distributionJar
+ext.releaseVersion = modVersion
+apply from: 'gradle/scripts/publishing.gradle'
+apply from: 'gradle/scripts/release-verification.gradle'

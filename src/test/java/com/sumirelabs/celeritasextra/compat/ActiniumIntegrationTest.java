@@ -13,30 +13,22 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class NothiriumIntegrationTest {
+class ActiniumIntegrationTest {
 
     @Test
-    void versionRangeAcceptsTheCurrentBetaRelease() {
+    void bothRenderersAreOrderedBeforeExtra() {
         String dependencies = com.sumirelabs.celeritasextra.CeleritasExtraMod.class
             .getAnnotation(net.minecraftforge.fml.common.Mod.class).dependencies();
-        String rangeText = dependencies.substring(dependencies.indexOf("nothirium@") + "nothirium@".length())
-            .split(";")[0];
-        var range = net.minecraftforge.fml.common.versioning.VersionParser.parseRange(rangeText);
-        assertTrue(
-            range.containsVersion(new net.minecraftforge.fml.common.versioning.DefaultArtifactVersion("0.4.9-beta")));
-        assertFalse(
-            range.containsVersion(new net.minecraftforge.fml.common.versioning.DefaultArtifactVersion("0.4.8-beta")));
+        var entries = List.of(dependencies.split(";"));
+        assertTrue(entries.containsAll(List.of("after:actinium", "after:celeritas")));
+        assertFalse(entries.stream().anyMatch(entry -> entry.startsWith("required-after:")));
     }
 
     @Test
-    void nothiriumSelectsCommonHooksAndRenderLibWithoutSodiumGuiTargets() {
-        assertFalse(RendererMixinPlugin.supportsMixin(true, true, "extra.mixin.options_search.MixinOptionsScreen"));
-        assertTrue(
-            RendererMixinPlugin.supportsMixin(true, true, "extra.mixin.nothirium.MixinRenderLibEntityDistance"));
-        assertFalse(
-            RendererMixinPlugin.supportsMixin(false, true, "extra.mixin.nothirium.MixinRenderLibEntityDistance"));
-        assertTrue(RendererMixinPlugin.supportsMixin(true, true, "extra.mixin.render.sky.MixinRenderGlobalClouds"));
-        assertTrue(RendererMixinPlugin.supportsMixin(true, true,
+    void actiniumSelectsCommonHooksWithoutCeleritasGuiTargets() {
+        assertFalse(RendererMixinPlugin.supportsMixin(false, "extra.mixin.options_search.MixinOptionsScreen"));
+        assertTrue(RendererMixinPlugin.supportsMixin(false, "extra.mixin.render.sky.MixinRenderGlobalClouds"));
+        assertTrue(RendererMixinPlugin.supportsMixin(false,
             "extra.mixin.render.block_entity.MixinTileEntityRenderDistance"));
     }
 
@@ -65,7 +57,8 @@ class NothiriumIntegrationTest {
             }
 
         }) {
-            for (String name : List.of("NothiriumOptionsAdapter", "VanillaExtraOptionsScreen", "VanillaExtraTextScreen",
+            for (String name : List.of("StandaloneOptionsAdapter", "VanillaExtraOptionsScreen",
+                "VanillaExtraTextScreen",
                 "ForgeExtraConfigElements")) {
                 Class<?> type = isolated.loadClass("com.sumirelabs.celeritasextra.compat.nothirium." + name);
                 assertTrue(type.getDeclaredMethods().length > 0);

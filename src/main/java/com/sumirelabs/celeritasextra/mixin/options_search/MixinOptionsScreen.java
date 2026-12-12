@@ -111,10 +111,17 @@ public abstract class MixinOptionsScreen extends GuiScreen implements OptionsSea
         celeritasExtra$field.width = area.width();
         celeritasExtra$field.height = area.height();
         celeritasExtra$field.setSelectionPos(celeritasExtra$field.getSelectionEnd());
-        celeritasExtra$bar.useTextScrollOffset(WindowCompat.textScrollOffset(celeritasExtra$field));
+        int scrollOffset = celeritasExtra$field.lineScrollOffset;
+        celeritasExtra$bar.useTextScrollOffset(scrollOffset);
         celeritasExtra$bar.render(context, mouseX, mouseY, partialTicks);
-        WindowCompat.drawTextInput(celeritasExtra$field, celeritasExtra$field.x,
-            celeritasExtra$bar.bounds().getCenterY() - context.lineHeight() / 2);
+        WindowCompat.updateTextInput(celeritasExtra$field);
+        if (celeritasExtra$field.isFocused() && WindowCompat.composingText()) {
+            int cursor = Math.min(celeritasExtra$field.getCursorPosition(), celeritasExtra$field.getSelectionEnd());
+            int x = area.x() + context.getStringWidth(celeritasExtra$field.getText()
+                .substring(scrollOffset, Math.max(scrollOffset, cursor)));
+            context.drawString(WindowCompat.composition(), x,
+                celeritasExtra$bar.bounds().getCenterY() - context.lineHeight() / 2, 0xFF7070A0);
+        }
         if (celeritasExtra$searchController().celeritasExtra$resultCount() == 0) {
             String empty = Translations.format("celeritasextra.search.no_results");
             context.drawString(empty, (width - context.getStringWidth(empty)) / 2,

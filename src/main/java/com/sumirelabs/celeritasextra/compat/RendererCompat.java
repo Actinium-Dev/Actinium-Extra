@@ -11,10 +11,20 @@ public final class RendererCompat {
 
     private RendererCompat() {}
 
-    private static final boolean CELTIUM_ITEM_CACHE = RendererCompat.class.getClassLoader()
-        .getResource("org/taumc/celeritas/mixin/core/RenderItemMixin.class") != null;
+    private static final boolean ACTINIUM = hasClass("com/dhj/actinium/runtime/ActiniumRuntime.class");
+    private static final boolean CELERITAS_ITEM_CACHE = hasClass(
+        "org/taumc/celeritas/mixin/core/RenderItemMixin.class");
+
+    private static boolean hasClass(String path) {
+        return RendererCompat.class.getClassLoader().getResource(path) != null;
+    }
+
+    public static boolean isActiniumPresent() {
+        return ACTINIUM;
+    }
+
     public static boolean hasNativeItemCache() {
-        return CELTIUM_ITEM_CACHE;
+        return ACTINIUM || CELERITAS_ITEM_CACHE;
     }
 
 }

@@ -64,7 +64,8 @@ public class CeleritasExtraOptionsListener {
                     options.set(i, createScreenModeOption());
                     CeleritasExtraMod.LOGGER.debug("Replaced Fullscreen option with screen mode control");
                 }
-            } else if (option.getId().matches(StandardOptions.Option.VSYNC)) {
+            } else if (option.getId().matches(StandardOptions.Option.VSYNC)
+                && CeleritasExtraGameOptions.VerticalSyncOption.getAvailableOptions().length > 2) {
                 options.set(i, createVSyncOption());
                 CeleritasExtraMod.LOGGER.debug("Replaced VSync option with adaptive VSync control");
             }

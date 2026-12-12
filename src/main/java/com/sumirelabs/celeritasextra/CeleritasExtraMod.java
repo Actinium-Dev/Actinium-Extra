@@ -11,6 +11,11 @@ import java.io.File;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import com.sumirelabs.celeritasextra.compat.CeleritasGuiCompatibility;
+import com.sumirelabs.celeritasextra.compat.CeleritasOptionsAdapter;
+import com.sumirelabs.celeritasextra.compat.nothirium.StandaloneOptionsAdapter;
+import com.sumirelabs.celeritasextra.compat.pintonium.PintoniumOptionsAdapter;
+
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLConstructionEvent;
@@ -22,14 +27,14 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
  * <p>
  * Celeritas Extra layers additional rendering options on top of Celeritas and surfaces
  * them inside the renderer's own options GUI. This class drives the Forge lifecycle: during
- * construction it selects Celeritas or Nothirium, then registers the
+ * construction it selects Actinium or Celeritas, then registers the
  * option-GUI construction listeners; during initialization it bootstraps the client
  * configuration.
  * <p>
  * The mod is {@code clientSideOnly} and accepts any remote version, so it can join
  * servers that do not have it installed.
  */
-@Mod(modid = Reference.MOD_ID, name = Reference.MOD_NAME, version = Reference.VERSION, clientSideOnly = true, acceptableRemoteVersions = "*", dependencies = "required-after:cleanroom@[0.7.14-alpha,0.8);after:celeritas;after:nothirium@[0.4.9-beta,);"
+@Mod(modid = Reference.MOD_ID, name = Reference.MOD_NAME, version = Reference.VERSION, clientSideOnly = true, acceptableRemoteVersions = "*", dependencies = "after:actinium;after:celeritas;"
     + "after:assetmover@[2.5,)")
 public class CeleritasExtraMod {
 
@@ -50,10 +55,10 @@ public class CeleritasExtraMod {
     @Mod.EventHandler
     public void construct(FMLConstructionEvent event) {
         boolean celeritas = Loader.isModLoaded("celeritas");
-        boolean nothirium = Loader.isModLoaded("nothirium");
-        if (celeritas == nothirium) {
+        boolean actinium = Loader.isModLoaded("actinium");
+        if (celeritas == actinium) {
             throw new IllegalStateException(
-                "Celeritas Extra requires exactly one renderer: Celeritas or Nothirium");
+                "Celeritas Extra requires exactly one renderer: Actinium or Celeritas");
         }
         if (Loader.isModLoaded("assetmover")) {
             try {
@@ -68,15 +73,15 @@ public class CeleritasExtraMod {
             LOGGER.info("AssetMover is not installed; the modern cloud texture will not be downloaded");
         }
 
-        if (nothirium) {
-            com.sumirelabs.celeritasextra.compat.nothirium.NothiriumOptionsAdapter.register();
-        } else if (!com.sumirelabs.celeritasextra.compat.CeleritasGuiCompatibility.hasControllerGui()) {
-            com.sumirelabs.celeritasextra.compat.pintonium.PintoniumOptionsAdapter.register();
+        if (actinium) {
+            StandaloneOptionsAdapter.register();
+        } else if (!CeleritasGuiCompatibility.hasControllerGui()) {
+            PintoniumOptionsAdapter.register();
         } else {
-            com.sumirelabs.celeritasextra.compat.CeleritasOptionsAdapter.register();
+            CeleritasOptionsAdapter.register();
         }
         LOGGER.info("Registered Celeritas Extra with {} GUI",
-            nothirium ? "Nothirium" : "Celeritas");
+            actinium ? "Actinium" : "Celeritas");
     }
 
     /**

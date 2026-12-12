@@ -1,10 +1,9 @@
 {
   "required": true,
-  "refmap": "@{MIXIN_REFMAP}",
   "priority": 1001,
   "package": "com.sumirelabs.celeritasextra.mixin",
   "plugin": "com.sumirelabs.celeritasextra.compat.RendererMixinPlugin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_8",
   "target": "@env(DEFAULT)",
   "injectors": {
     "defaultRequire": 1
@@ -17,7 +16,6 @@
     "item_cache.BufferBuilderOffsets",
     "item_cache.ItemColorsAccess",
     "item_cache.MixinRenderItemVertexCache",
-    "nothirium.MixinRenderLibEntityDistance",
     "options_search.MixinOptionsController",
     "options_search.MixinNativeSearchComponent",
     "options_search.MixinNativeSearchTerms",
@@ -63,7 +61,7 @@
     "profiler.MixinTileEntityRendererDispatcher",
     "profiler.MixinRenderManager",
     "steady_debug_hud.MixinForgeGuiDebugOverlay",
-    "adaptive_sync.MixinDisplay",
+    "adaptive_sync.MixinVsync",
     "toast.MixinGuiToast",
     "sky_colors.MixinBiome"
   ]

@@ -57,7 +57,7 @@ public final class ForgeExtraConfigElements {
         addCategory("extra", "celeritasextra.gui.misc_settings");
 
         var window = new ArrayList<IConfigElement>();
-        var modes = CeleritasExtraGameOptions.ScreenMode.values();
+        var modes = CeleritasExtraGameOptions.ScreenMode.getAvailableOptions();
         window.add(new DummyConfigElement("screenMode", "WINDOWED", ConfigGuiType.STRING,
             "sodium.extras.options.screen.title", Arrays.stream(modes).map(Enum::name).toArray(String[]::new),
             Arrays.stream(modes).map(CeleritasExtraGameOptions.ScreenMode::getLocalizedName).toArray(String[]::new)) {

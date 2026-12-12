@@ -34,11 +34,9 @@ class RendererIntegrationTest {
 
     @Test
     void celeritasSelectsNativeGuiAndCommonRenderingHooks() {
-        assertTrue(RendererMixinPlugin.supportsMixin(false, true, "extra.mixin.options_search.MixinOptionsScreen"));
-        assertTrue(RendererMixinPlugin.supportsMixin(false, true, "extra.mixin.render.entity.MixinRenderItemFrame"));
-        assertTrue(RendererMixinPlugin.supportsMixin(false, true, "extra.mixin.render.sky.MixinRenderGlobalClouds"));
-        assertFalse(
-            RendererMixinPlugin.supportsMixin(false, true, "extra.mixin.nothirium.MixinRenderLibEntityDistance"));
+        assertTrue(RendererMixinPlugin.supportsMixin(true, "extra.mixin.options_search.MixinOptionsScreen"));
+        assertTrue(RendererMixinPlugin.supportsMixin(true, "extra.mixin.render.entity.MixinRenderItemFrame"));
+        assertTrue(RendererMixinPlugin.supportsMixin(true, "extra.mixin.render.sky.MixinRenderGlobalClouds"));
     }
 
 }

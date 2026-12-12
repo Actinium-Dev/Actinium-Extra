@@ -15,6 +15,7 @@ import com.llamalad7.mixinextras.injector.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.sumirelabs.celeritasextra.client.BackgroundFrameLimiter;
+import com.sumirelabs.celeritasextra.compat.window.WindowCompat;
 
 import net.minecraft.client.Minecraft;
 
@@ -37,6 +38,12 @@ public class MixinMinecraft {
     @WrapWithCondition(method = "runGameLoop", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GlStateManager;clear(I)V"))
     private boolean celeritasExtra$keepPreviousFrame(int mask) {
         return BackgroundFrameLimiter.shouldRender();
+    }
+
+    @WrapWithCondition(method = {"init",
+        "toggleFullscreen"}, at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/Display;setVSyncEnabled(Z)V", remap = false), require = 0)
+    private boolean celeritasExtra$useVanillaVsync(boolean enabled) {
+        return !WindowCompat.applyAdaptiveVsync(enabled);
     }
 
 }

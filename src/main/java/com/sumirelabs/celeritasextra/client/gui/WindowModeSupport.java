@@ -9,6 +9,7 @@ package com.sumirelabs.celeritasextra.client.gui;
 import java.util.Locale;
 
 import com.sumirelabs.celeritasextra.CeleritasExtraMod;
+import com.sumirelabs.celeritasextra.compat.window.WindowCompat;
 
 /** Gates the desktop screen-mode control without querying the native window. */
 public final class WindowModeSupport {
@@ -26,7 +27,7 @@ public final class WindowModeSupport {
             return false;
         }
 
-        return true;
+        return WindowCompat.supportsBorderlessPreference();
     }
 
     static boolean isMobileRuntime(String pojavRenderer, String osName, String osVersion) {

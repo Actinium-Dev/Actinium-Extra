@@ -16,27 +16,22 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 /** Chooses renderer-specific hooks before Forge's mod construction phase. */
 public final class RendererMixinPlugin implements IMixinConfigPlugin {
 
-    private boolean nothirium;
     private boolean controllerGui;
 
     @Override
     public void onLoad(String mixinPackage) {
         // Query resources without defining optional renderer classes.
-        this.nothirium = getClass().getClassLoader().getResource("meldexun/nothirium/mc/Nothirium.class") != null;
-        this.controllerGui = !nothirium && CeleritasGuiCompatibility.hasControllerGui();
+        this.controllerGui = !RendererCompat.isActiniumPresent()
+            && CeleritasGuiCompatibility.hasControllerGui();
     }
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return supportsMixin(this.nothirium, this.controllerGui, mixinClassName);
+        return supportsMixin(this.controllerGui, mixinClassName);
     }
 
-    static boolean supportsMixin(boolean nothirium, boolean controllerGui, String name) {
-        if (name.contains(".options_search."))
-            return !nothirium && controllerGui;
-        if (name.contains(".nothirium."))
-            return nothirium;
-        return true;
+    static boolean supportsMixin(boolean controllerGui, String name) {
+        return controllerGui || !name.contains(".options_search.");
     }
 
     @Override

@@ -1,22 +1,27 @@
-# Celeritas/Nothirium Extra
+# Celeritas Extra
 
-Celeritas Extra is an unofficial client-side add-on for Celeritas or Nothirium, built to run on Cleanroom Loader.
+Celeritas Extra is an unofficial Minecraft 1.12.2 client-side add-on for Actinium or Celeritas.
 It provides a wide range of quality-of-life and optimization options, similar to OptiFine and Angelica.
 
 ## Requirements
 
 ### Required
 
-- [Cleanroom Loader](https://download.cleanroommc.com/) 0.7.14-alpha or newer
-- Java 25
-- One of the following:
-  - [Celeritas](https://github.com/kappa-maintainer/Celeritas-auto-build) 2.4.0-dev.4 or newer
-  - [Nothirium](https://www.curseforge.com/minecraft/mc-mods/nothirium) 0.4.9-beta or newer, with its required RenderLib dependency (1.4.5 recommended)
+- Minecraft 1.12.2 with Outlands, Forge with MixinBooter 11.18, or Cleanroom 0.6.x with its built-in MixinBooter.
+- Exactly one renderer built for the chosen loader. Install [Actinium](https://github.com/DHJComical/Actinium) and its dependencies, or [Celeritas](https://github.com/kappa-maintainer/Celeritas-auto-build) with the 2.4.0 options API.
+- Use the Java version required by the loader and renderer. The Extra distribution is compiled down to Java 8 bytecode for stock Forge.
 
+With Actinium, open **Options → Extra Settings**. With Celeritas, the Extra pages appear in its video settings. Adaptive VSync and the three-way screen mode are offered when supported by the active window backend.
+
+If Actinium fails in `SplashProgress.start` on stock Forge, set `enabled=false` in the instance's `config/splash.properties`.
 
 ### Optional
 
 - [AssetMover](https://www.curseforge.com/minecraft/mc-mods/assetmover) 2.5 or newer for the Modern Clouds texture
+
+## Build
+
+Run `./gradlew build` with JDK 25. The Outlands MDK builds one remapped distribution in `build/libs`. For an Outlands development client, run `./gradlew runClient -Prenderer_jar=/path/to/renderer.jar`. Pass renderer dependencies such as Actinium's ModularUI with `-Prenderer_dependency_jars=/path/to/modularui.jar` so Unimined remaps them into the development namespace. Separate multiple paths with the platform's path separator.
 
 ## Features
 
