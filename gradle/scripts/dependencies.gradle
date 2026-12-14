@@ -47,6 +47,7 @@ repositories.withType(MavenArtifactRepository).configureEach { repository ->
 }
 
 dependencies {
+    svgRuntime 'com.github.weisj:jsvg:2.2.0'
     compileOnly('zone.rong:mixinbooter:11.18') { transitive = false }
     compileOnly('com.cleanroommc:assetmover:2.5') { transitive = false }
 

@@ -27,6 +27,8 @@ public final class RendererMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith(".MixinActiniumIconRenderer"))
+            return RendererCompat.isActiniumPresent();
         return supportsMixin(this.controllerGui, mixinClassName);
     }
 

@@ -72,6 +72,8 @@ configurations {
     pintoniumTestImplementation.extendsFrom(testImplementation, pintoniumCompileOnly)
     pintoniumTestRuntimeOnly.extendsFrom(testRuntimeOnly)
     java8Api
+    svgRuntime
+    implementation.extendsFrom(svgRuntime)
 }
 
 apply from: 'gradle/scripts/dependencies.gradle'
@@ -195,7 +197,9 @@ def java8Jar = tasks.named('downgradeJar', DowngradeJar) {
 def distributionJar = tasks.register('distributionJar', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
     dependsOn(java8Jar)
     archiveClassifier = ''
-    configurations = [project.configurations.java8Api]
+    configurations = [project.configurations.java8Api, project.configurations.svgRuntime]
+    exclude 'module-info.class'
+    relocate 'com.github.weisj.jsvg', "${root_package}.shadow.jsvg"
     from(java8Jar.map { zipTree(it.archiveFile.get().asFile) }) {
         exclude 'META-INF/MANIFEST.MF'
     }

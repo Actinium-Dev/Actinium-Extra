@@ -13,6 +13,8 @@
   "setSourceFile": true,
   "server": [],
   "client": [
+    "icon.MixinModResourcePack",
+    "icon.MixinActiniumIconRenderer",
     "item_cache.BufferBuilderOffsets",
     "item_cache.ItemColorsAccess",
     "item_cache.MixinRenderItemVertexCache",

@@ -95,6 +95,10 @@ public class CeleritasExtraMod {
      */
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
+        // Split development classpaths can leave the logo metadata empty, so FML skips getPackImage().
+        var metadata = event.getModMetadata();
+        if (metadata.logoFile == null || metadata.logoFile.isEmpty())
+            metadata.logoFile = "assets/" + Reference.MOD_ID + "/icon.png";
         this.configDirectory = event.getModConfigurationDirectory();
         com.sumirelabs.celeritasextra.client.CeleritasExtraClientMod.setConfigDirectory(this.configDirectory);
         LOGGER.info("Celeritas Extra pre-initialization");
