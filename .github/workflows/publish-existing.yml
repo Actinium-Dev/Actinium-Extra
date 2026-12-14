@@ -72,6 +72,7 @@ jobs:
         working-directory: release-source
         run: |
           info=$(./gradlew -q --console=plain printReleaseInfo)
+          info=$(grep '^{.*"version":' <<< "$info")
           echo "version=$(jq -r .version <<< "$info")" >> "$GITHUB_OUTPUT"
       - name: Download published artifact and release notes
         env:

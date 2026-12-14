@@ -44,6 +44,7 @@ jobs:
         id: release
         run: |
           info=$(./gradlew -q --console=plain printReleaseInfo)
+          info=$(grep '^{.*"version":' <<< "$info")
           echo "version=$(jq -r .version <<< "$info")" >> "$GITHUB_OUTPUT"
           echo "type=$(jq -r .type <<< "$info")" >> "$GITHUB_OUTPUT"
           echo "maven=$(jq -r .maven <<< "$info")" >> "$GITHUB_OUTPUT"
