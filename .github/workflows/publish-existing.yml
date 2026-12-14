@@ -6,7 +6,6 @@ on:
       tag:
         description: Existing GitHub release tag
         required: true
-        default: '0.10.1-release'
         type: string
       curseforge:
         description: Publish to CurseForge
@@ -27,6 +26,8 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      ORG_GRADLE_PROJECT_use_git_version: 'true'
     steps:
       - uses: actions/checkout@v7.0.1
         with:

@@ -7,7 +7,7 @@
 
 1. `.github/renovate.json`をリポジトリの既定ブランチに反映します。
 2. [Renovate App](https://github.com/apps/renovate)のInstallまたはConfigureから
-   `Sumire-Labs/Celeritas-Extra`を対象リポジトリに追加します。
+   `Actinium-Dev/Actinium-Extra`を対象リポジトリに追加します。
    このテンプレートから別のModを作った場合は、そのリポジトリを選んでください。
 3. 初期設定用のConfigure Renovate PRが作成された場合は、設定を確認してマージします。
    有効な`.github/renovate.json`が既にある場合は、その設定が使用されます。

@@ -5,10 +5,10 @@ def localMaven = publish_to_local_maven.toBoolean()
 def hasCurseforge = !curseforge_project_id.isBlank()
 def hasModrinth = !modrinth_project_id.isBlank()
 def artifact = releaseJar.flatMap { it.archiveFile }
-def stage = versioning.stage.map {
+def stage = extensions.findByName('versioning')?.stage?.map {
     def name = it.name().toLowerCase(Locale.ROOT)
     name == 'rc' ? 'beta' : name
-}
+} ?: providers.provider { 'release' }
 
 if (remoteMaven || localMaven) {
     publishing {

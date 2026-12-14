@@ -11,6 +11,14 @@ and tagged commit history.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
+### Changed
+
+- Added support for Outlands, Forge and Cleanroom 0.6 in a single Java 8 compatible JAR for Minecraft 1.12.2.
+- Integrated Extra into the renderer's video settings. Install either Actinium beta-0.1.1 or newer, or Celeritas with the 2.4.0 options API. Nothirium integration has been removed.
+- Added a mint-green Ce+ icon rendered from SVG in game.
+
 ## [0.11.3-beta] - 2026-11-19
 
 ### Added
@@ -558,14 +566,15 @@ No user-facing changes.
 
 - Fixed the cloud height control not working.
 
-## [0.1.0] - 2025-10-04
+## Upstream 0.1.0 - 2025-10-04
 
 ### Added
 
 - Initial public release of Celeritas Extra for Minecraft 1.12.2 with Cleanroom Loader and Celeritas.
 - Animation and particle toggles, graphics and rendering options, and quality-of-life features backported from Embeddium/Rubidium Extra.
 
-[Unreleased]: https://github.com/Sumire-Labs/Celeritas-Extra/compare/0.11.3-beta...HEAD
+[Unreleased]: https://github.com/Actinium-Dev/Actinium-Extra/compare/0.1.0-release...HEAD
+[0.1.0]: https://github.com/Actinium-Dev/Actinium-Extra/releases/tag/0.1.0-release
 [0.11.3-beta]: https://github.com/Sumire-Labs/Celeritas-Extra/compare/0.11.2-beta...0.11.3-beta
 [0.11.2-beta]: https://github.com/Sumire-Labs/Celeritas-Extra/compare/0.11.1-release...0.11.2-beta
 [0.11.1]: https://github.com/Sumire-Labs/Celeritas-Extra/compare/0.11.0-release...0.11.1-release

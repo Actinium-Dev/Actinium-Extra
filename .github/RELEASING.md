@@ -1,18 +1,17 @@
 # Publishing releases
 
-Pushing a release tag runs `clean build verifyReleaseJar`, creates a GitHub
-release and uploads the verified runtime JAR to CurseForge (`1451214`) and
-Modrinth (`LXQekDcE`). Development and source JARs are not uploaded as mod files.
-There is no Maven upload in this workflow.
-
-Set these repository Actions secrets before pushing a tag:
+Pushing a release tag runs `clean build`, including `verifyReleaseJar`, and
+creates a GitHub release. To enable an additional destination, set its
+`curseforge_project_id` or `modrinth_project_id` in `gradle.properties` and
+configure the corresponding Actions secret before tagging.
 
 | Secret | Value |
 | --- | --- |
 | `CURSEFORGE_TOKEN` | Upload token for an account with access to Celeritas Extra |
 | `MODRINTH_TOKEN` | Personal access token with `CREATE_VERSION` and `VERSION_WRITE`, for an account with access to Celeritas Extra |
 
-The workflow uses the version and release stage from Cleanroom Versioning.
+Regular builds use `mod_version` from `gradle.properties`. Release workflows set
+`use_git_version=true` to derive the version and stage from Cleanroom Versioning.
 Explicit `-alpha`, `-beta`, and `-release` tag suffixes select that channel;
 `-rc` selects beta. Bare tags inherit the stage from the versioning plugin;
 without a staged tag in the same major version, 0.x defaults to beta and 1.x+
